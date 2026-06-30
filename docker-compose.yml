@@ -1,0 +1,111 @@
+services:
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+
+    ports:
+      - "9090:9090"
+
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./prometheus/data:/prometheus
+
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - ./grafana/data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+
+    restart: unless-stopped
+
+    depends_on:
+      - prometheus
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: alertmanager
+
+    ports:
+      - "9093:9093"
+
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./alertmanager/data:/alertmanager
+
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+
+    ports:
+      - "9100:9100"
+
+    restart: unless-stopped
+
+  blackbox:
+    image: prom/blackbox-exporter:latest
+    container_name: blackbox
+
+    ports:
+      - "9115:9115"
+
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+    command:
+      - "--config.file=/etc/blackbox_exporter/config.yml"
+
+    restart: unless-stopped
+
+  snmp:
+    image: prom/snmp-exporter:latest
+    container_name: snmp-exporter
+
+    ports:
+      - "9116:9116"
+
+    volumes:
+      - ./snmp/snmp.yml:/etc/snmp_exporter/snmp.yml:ro
+
+    command:
+      - "--config.file=/etc/snmp_exporter/snmp.yml"
+
+    restart: unless-stopped
+
+  mssql-exporter:
+    image: awaragi/prometheus-mssql-exporter:latest
+    container_name: mssql-exporter
+
+    ports:
+      - "4000:4000"
+
+    environment:
+      SERVER: host.docker.internal
+      PORT: 1433
+      USERNAME: sa
+      PASSWORD: YourStrongPassword123
+
+    restart: unless-stopped
+
+  #windows-exporter:
+  #  image: ghcr.io/prometheus-community/windows-exporter:latest
+  #  container_name: windows-exporter
+
+  #  ports:
+  #    - "9182:9182"
+
+  #  restart: unless-stopped
